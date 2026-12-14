@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSwap School — แลกเปลี่ยนความรู้ระหว่างนักเรียน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Prompt"', 'sans-serif'],
+            display: ['"Prompt"', '"Noto Sans Thai"', 'sans-serif'],
+          },
+          colors: {
+            warm: {
+              50: '#FFFDF9',
+              100: '#FDF6EC',
+              200: '#FAE8D2',
+              300: '#F5D2AB',
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(120, 83, 42, 0.08)',
+            card: '0 4px 20px -4px rgba(30, 41, 59, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Prompt', sans-serif;
+      background-color: #FFFDF9;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.97) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-warm-50 text-slate-800">
+
+  <!-- Toast แจ้งเตือนสถานะการทำงาน -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- แถบนำทางด้านบน -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-warm-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <!-- โลโก้และชื่อแอป -->
+      <button type="button" onclick="navigateTo('login')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-400 to-rose-400 flex items-center justify-center text-white font-bold text-lg shadow-sm group-hover:scale-105 transition">
+          SS
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-display font-bold text-base sm:text-lg text-slate-800">SkillSwap</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">School</span>
+          </div>
+          <p id="headerSchoolSubtitle" class="text-[11px] text-slate-500 truncate max-w-[165px] sm:max-w-xs">
+            ยังไม่ได้ระบุโรงเรียน
+          </p>
+        </div>
+      </button>
+
+      <!-- เมนูหลัก 6 หน้าสำหรับหน้าจอใหญ่ -->
+      <nav aria-label="เมนูหลัก 6 หน้า" class="hidden xl:flex items-center gap-1 bg-warm-100 p-1 rounded-2xl border border-warm-200">
+        <button type="button" data-nav="login" onclick="navigateTo('login')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">1. Login / Register</button>
+        <button type="button" data-nav="skills" onclick="navigateTo('skills')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">2. My Skills</button>
+        <button type="button" data-nav="matching" onclick="navigateTo('matching')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">3. Matching</button>
+        <button type="button" data-nav="room" onclick="navigateTo('room')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">4. Learning Room</button>
+        <button type="button" data-nav="wallet" onclick="navigateTo('wallet')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">5. Skill Wallet</button>
+        <button type="button" data-nav="progress" onclick="navigateTo('progress')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-medium transition">6. Learning Progress</button>
+      </nav>
+
+      <!-- ปุ่มสถานะออนไลน์ เครดิต โปรไฟล์ และปุ่มล้างข้อมูล -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openCloudModal()" id="headerCloudBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 transition text-xs font-semibold text-slate-700 whitespace-nowrap">
+          <span id="headerCloudDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="headerCloudLabel">โหมดในเครื่อง</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('wallet')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 transition text-xs sm:text-sm font-semibold text-amber-900">
+          <span>🪙</span>
+          <span id="headerCredits">0</span>
+          <span class="hidden sm:inline text-xs font-normal text-amber-700">เครดิต</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('login')" class="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-2xl bg-slate-100 hover:bg-slate-200 transition">
+          <div id="headerAvatar" class="w-7 h-7 rounded-xl bg-slate-400 text-white text-xs font-bold flex items-center justify-center">?</div>
+          <span id="headerUserName" class="text-xs sm:text-sm font-medium text-slate-700 max-w-[90px] truncate">ผู้ใช้งาน</span>
+        </button>
+
+        <button type="button" onclick="openResetModal()" class="px-3 py-1.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition whitespace-nowrap">
+          ล้างข้อมูล
+        </button>
+      </div>
+    </div>
+
+    <!-- แถบเมนู 6 หน้าสำหรับมือถือและแท็บเล็ต -->
+    <div class="xl:hidden border-t border-warm-100 bg-warm-50/90 px-2 py-1.5 overflow-x-auto no-scrollbar">
+      <div class="flex items-center gap-1.5 min-w-max">
+        <button type="button" data-nav="login" onclick="navigateTo('login')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">1. Login / Register</button>
+        <button type="button" data-nav="skills" onclick="navigateTo('skills')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">2. My Skills</button>
+        <button type="button" data-nav="matching" onclick="navigateTo('matching')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">3. Matching</button>
+        <button type="button" data-nav="room" onclick="navigateTo('room')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">4. Learning Room</button>
+        <button type="button" data-nav="wallet" onclick="navigateTo('wallet')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">5. Skill Wallet</button>
+        <button type="button" data-nav="progress" onclick="navigateTo('progress')" class="nav-btn-mob px-3 py-1.5 rounded-xl text-xs font-medium transition whitespace-nowrap">6. Learning Progress</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- พื้นที่เนื้อหาหลัก -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- =========================================================
+         หน้า 1: LOGIN / REGISTER
+    ========================================================== -->
+    <section id="page-login" class="page-section space-y-6 animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- คอลัมน์ซ้าย: คำแนะนำและสรุปโปรไฟล์ปัจจุบัน -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-amber-100/80 via-warm-100 to-emerald-50 rounded-3xl p-6 sm:p-7 border border-amber-200/70 shadow-soft space-y-4">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-amber-800 text-xs font-semibold shadow-sm">
+            <span>หน้า 1 • Login / Register</span>
+          </span>
+
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-800 leading-snug">
+            สมัครสมาชิกและเข้าสู่ระบบแลกเปลี่ยนความรู้ระหว่างนักเรียน
+          </h1>
+
+          <p class="text-sm text-slate-600 leading-relaxed">
+            เลือกโรงเรียนหรือพิมพ์ชื่อโรงเรียนเอง กรอกข้อมูลนักเรียน และยืนยันตัวตนเบื้องต้น จากนั้นสามารถสลับไปหน้า My Skills, Matching, Learning Room, Skill Wallet และ Learning Progress ได้อิสระทันที
+          </p>
+
+          <!-- สรุปข้อมูลโปรไฟล์ที่บันทึกแล้ว -->
+          <div id="savedProfileSummaryBox" class="bg-white/95 rounded-2xl p-4 border border-amber-200 space-y-1.5">
+            <div class="text-xs font-bold text-slate-700">สถานะบัญชีปัจจุบัน</div>
+            <p id="savedProfileText" class="text-xs text-slate-500">ยังไม่มีข้อมูลบัญชีที่บันทึก กรุณากรอกแบบฟอร์มทางขวาแล้วกดบันทึกครับ</p>
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา: ฟอร์มสมัครสมาชิก / เข้าสู่ระบบ -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-7 border border-warm-200 shadow-card space-y-5">
+          <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 id="authTitle" class="font-display text-xl font-bold text-slate-800">สมัครสมาชิก / เข้าสู่ระบบ</h2>
+              <p class="text-xs text-slate-500 mt-0.5">กรอกข้อมูลเบื้องต้นของนักเรียนเพื่อใช้งานระบบ</p>
+            </div>
+            <div class="inline-flex rounded-2xl bg-slate-100 p-1">
+              <button type="button" id="btnModeRegister" onclick="setAuthMode('register')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm transition">
+                สมัครสมาชิก
+              </button>
+              <button type="button" id="btnModeLogin" onclick="setAuthMode('login')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition">
+                เข้าสู่ระบบ
+              </button>
+            </div>
+          </div>
+
+          <form id="loginRegisterForm" onsubmit="handleAuthSave(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อ - นามสกุล / ชื่อเล่น *</label>
+                <input id="inputFullName" type="text" required placeholder="พิมพ์ชื่อของคุณ"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm transition" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ระดับชั้น / ห้อง</label>
+                <input id="inputGrade" type="text" placeholder="เช่น ม.5/2 หรือ ม.6/1"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm transition" />
+              </div>
+            </div>
+
+            <!-- เลือกโรงเรียนและช่องพิมพ์ชื่อโรงเรียนเอง -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">เลือกโรงเรียน</label>
+                <select id="selectSchoolPreset" onchange="syncSchoolSelectToInput()"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 outline-none text-sm bg-white transition">
+                  <option value="">-- เลือกโรงเรียน --</option>
+                  <option value="เตรียมพัฒนาการสุวรรณภูมิ">เตรียมพัฒนาการสุวรรณภูมิ</option>
+                  <option value="โรงเรียนหนองจอกพิทยานุสรณ์">โรงเรียนหนองจอกพิทยานุสรณ์</option>
+                  <option value="โรงเรียนสาธิตวิทยา">โรงเรียนสาธิตวิทยา</option>
+                  <option value="โรงเรียนสวนกุหลาบวิทยาลัย">โรงเรียนสวนกุหลาบวิทยาลัย</option>
+                  <option value="โรงเรียนเตรียมอุดมศึกษาพัฒนาการ">โรงเรียนเตรียมอุดมศึกษาพัฒนาการ</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อโรงเรียน *</label>
+                <input id="inputCustomSchool" type="text" required placeholder="พิมพ์หรือเลือกชื่อโรงเรียน"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm transition" />
+              </div>
+            </div>
+
+            <!-- รหัสนักเรียนและอีเมลโรงเรียน -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">รหัสนักเรียน *</label>
+                <input id="inputStudentCode" type="text" required placeholder="พิมพ์รหัสนักเรียน"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm transition" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">อีเมลโรงเรียน *</label>
+                <input id="inputSchoolEmail" type="email" required placeholder="พิมพ์อีเมลโรงเรียน"
+                  class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-100 outline-none text-sm transition" />
+              </div>
+            </div>
+
+            <!-- ยืนยันตัวตนเบื้องต้น -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <label for="inputVerifyCode" class="text-xs font-bold text-slate-700">
+                  ยืนยันตัวตนเบื้องต้น
+                </label>
+                <span id="verifyBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  รอยืนยันตัวตน
+                </span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button type="button" onclick="generateVerifyCode()"
+                  class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold text-xs sm:text-sm transition whitespace-nowrap">
+                  สร้างรหัสยืนยัน
+                </button>
+                <input id="inputVerifyCode" type="text" maxlength="8" placeholder="พิมพ์รหัสยืนยันตัวตน"
+                  class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-sky-400" />
+                <button type="button" onclick="confirmVerificationCode()"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition whitespace-nowrap">
+                  ยืนยันตัวตน
+                </button>
+              </div>
+              <p id="verifyHelperText" class="text-[11px] text-slate-500">
+                พิมพ์รหัสยืนยันของคุณเองแล้วกด “ยืนยันตัวตน” หรือกด “สร้างรหัสยืนยัน” เพื่อรับรหัสทดลอง
+              </p>
+            </div>
+
+            <button type="submit"
+              class="w-full py-3 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition">
+              บันทึกข้อมูลและไปหน้า My Skills →
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 2: MY SKILLS
+    ========================================================== -->
+    <section id="page-skills" class="page-section hidden space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">หน้า 2 • My Skills</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">
+            ทักษะที่สอนได้ • ทักษะที่ต้องการเรียน • เวลาว่าง
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            ระบุวิชาที่ถนัดสอน วิชาที่อยากเรียน ระดับความสามารถ และช่วงเวลาว่างที่สะดวก
+          </p>
+        </div>
+        <button type="button" onclick="navigateTo('matching')" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition self-start sm:self-auto whitespace-nowrap">
+          ไปหน้า Matching →
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- ทักษะที่สอนได้ -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">ทักษะที่สอนได้</h3>
+
+          <form onsubmit="addTeachSkillItem(event)" class="space-y-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/70">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">วิชาหรือทักษะที่สอนได้ *</label>
+              <input id="teachSkillInput" type="text" required placeholder="เช่น คณิตศาสตร์, ภาษาอังกฤษ, เขียนโค้ด"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ระดับความสามารถ</label>
+              <select id="teachLevelSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-amber-400">
+                <option value="ระดับเริ่มต้น">ระดับเริ่มต้น</option>
+                <option value="ระดับปานกลาง">ระดับปานกลาง</option>
+                <option value="ระดับถนัดมาก">ระดับถนัดมาก</option>
+                <option value="ระดับติวเข้ม">ระดับติวเข้ม</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition">
+              + เพิ่มทักษะที่สอนได้
+            </button>
+          </form>
+
+          <div id="teachSkillsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- ทักษะที่ต้องการเรียน -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">ทักษะที่ต้องการเรียน</h3>
+
+          <form onsubmit="addLearnSkillItem(event)" class="space-y-3 bg-sky-50/60 p-4 rounded-2xl border border-sky-200/70">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">วิชาหรือทักษะที่ต้องการเรียน *</label>
+              <input id="learnSkillInput" type="text" required placeholder="เช่น ภาษาอังกฤษ, ฟิสิกส์, เคมี"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-sky-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ระดับความสามารถปัจจุบัน</label>
+              <select id="learnLevelSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-sky-400">
+                <option value="ระดับเริ่มต้น">ระดับเริ่มต้น</option>
+                <option value="ระดับปานกลาง">ระดับปานกลาง</option>
+                <option value="ระดับถนัดมาก">ระดับถนัดมาก</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition">
+              + เพิ่มทักษะที่ต้องการเรียน
+            </button>
+          </form>
+
+          <div id="learnSkillsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- กำหนดเวลาว่างและรูปแบบที่สะดวก -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+        <h3 class="font-display font-bold text-lg text-slate-800">กำหนดเวลาว่างและรูปแบบการเรียน</h3>
+
+        <form onsubmit="addAvailabilityItem(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input id="availabilityInput" type="text" required placeholder="เช่น วันพุธ 16:00 - 17:00"
+            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+          <select id="availabilityModeSelect" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-emerald-400">
+            <option value="ที่โรงเรียนหรือออนไลน์">ที่โรงเรียนหรือออนไลน์</option>
+            <option value="ที่โรงเรียน">ที่โรงเรียน</option>
+            <option value="ออนไลน์">ออนไลน์</option>
+          </select>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+            + เพิ่มเวลาว่าง
+          </button>
+        </form>
+
+        <div id="availabilityList" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 3: MATCHING
+    ========================================================== -->
+    <section id="page-matching" class="page-section hidden space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">หน้า 3 • Matching</span>
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">
+          จับคู่แลกเปลี่ยนความรู้และส่งคำขอเรียน
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          เพิ่มคู่แลกเปลี่ยนหรือผู้สอน ตรวจสอบความสามารถ และส่งคำขอแลกเปลี่ยนเวลาเรียน/สอนได้ทันที
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- ฟอร์มเพิ่มผู้สอน / คู่แลกเปลี่ยนและส่งคำขอเรียน -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">เพิ่มคู่แลกเปลี่ยน / ส่งคำขอเรียน</h3>
+
+          <form onsubmit="createMatchRequest(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อผู้สอนหรือคู่แลกเปลี่ยน *</label>
+              <input id="matchPartnerInput" type="text" required placeholder="พิมพ์ชื่อเพื่อนหรือผู้สอน"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">วิชาที่ผู้สอนสอนให้ *</label>
+                <input id="matchTeachSubjectInput" type="text" required placeholder="เช่น ภาษาอังกฤษ"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ระดับผู้สอน</label>
+                <input id="matchTeacherLevelInput" type="text" placeholder="เช่น ระดับถนัดมาก"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">วิชาที่คุณสอนแลกให้ *</label>
+                <input id="matchSwapSubjectInput" type="text" required placeholder="เช่น คณิตศาสตร์"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบการเรียน</label>
+                <select id="matchLocationSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-amber-400">
+                  <option value="ที่โรงเรียน">ที่โรงเรียน</option>
+                  <option value="ออนไลน์">ออนไลน์</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ระยะเวลาต่อรอบ (นาที)</label>
+              <input id="matchMinutesInput" type="number" min="15" max="180" step="5" placeholder="เช่น 30"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">รายละเอียดคำขอเรียน</label>
+              <input id="matchNoteInput" type="text" placeholder="เช่น อยากติวแกรมม่า 30 นาที แล้วติวคณิตต่อ 30 นาที"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition">
+              ส่งคำขอเรียนและบันทึก
+            </button>
+          </form>
+        </div>
+
+        <!-- รายการผู้สอนและคำขอจับคู่ที่ตรงกับทักษะ -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="matchSearchInput" type="text" oninput="renderMatchingList()" placeholder="ค้นหาตามชื่อผู้สอน หรือวิชา..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-400" />
+            <select id="matchFilterLocation" onchange="renderMatchingList()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+              <option value="ทั้งหมด">ทุกรูปแบบ</option>
+              <option value="ที่โรงเรียน">ที่โรงเรียน</option>
+              <option value="ออนไลน์">ออนไลน์</option>
+            </select>
+          </div>
+
+          <div id="matchingRequestsList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 4: LEARNING ROOM
+    ========================================================== -->
+    <section id="page-room" class="page-section hidden space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">หน้า 4 • Learning Room</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">
+            ห้องเรียนแลกเปลี่ยน: นัดหมาย • แชต • ประเมินผู้สอน
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            นัดเวลาเรียนและสถานที่ในโรงเรียนหรือออนไลน์ แชตพูดคุย และยืนยันเรียนเสร็จสิ้นเพื่อรับเครดิตจากคะแนนประเมิน
+          </p>
+        </div>
+
+        <button type="button" onclick="openRoomEvalForm()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition self-start sm:self-auto whitespace-nowrap">
+          ยืนยันการเรียนเสร็จสิ้น & ประเมินผู้สอน
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- คอลัมน์ซ้าย: นัดหมายเวลาเรียน/สถานที่ และฟอร์มประเมินผู้สอน -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-3xl p-5 border border-warm-200 shadow-card space-y-4">
+            <h3 class="font-display font-bold text-base text-slate-800">นัดหมายเวลาเรียนและสถานที่</h3>
+
+            <form onsubmit="saveRoomSchedule(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">คู่แลกเปลี่ยน / ผู้สอน *</label>
+                <input id="roomPartnerInput" type="text" required placeholder="พิมพ์ชื่อคู่แลกเปลี่ยน"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">วันและเวลาที่นัดหมาย *</label>
+                <input id="roomDateTimeInput" type="text" required placeholder="เช่น วันพฤหัสบดี 16:15 น."
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบการเรียน</label>
+                <select id="roomPlaceTypeSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-amber-400">
+                  <option value="พื้นที่ที่โรงเรียนอนุญาต">พื้นที่ที่โรงเรียนอนุญาต</option>
+                  <option value="ออนไลน์">ออนไลน์</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">จุดนัดพบในโรงเรียนหรือลิงก์ออนไลน์ *</label>
+                <input id="roomPlaceDetailInput" type="text" required placeholder="เช่น ห้องสมุดชั้น 2 หรือลิงก์ห้องเรียน"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+                บันทึกนัดหมายห้องเรียน
+              </button>
+            </form>
+
+            <div id="roomScheduleSummary" class="p-3.5 rounded-2xl bg-warm-100 border border-warm-200 text-xs text-slate-700">
+              ยังไม่มีการบันทึกนัดหมายในรอบนี้
+            </div>
+          </div>
+
+          <!-- ฟอร์มประเมินผู้สอนหลังเรียนเสร็จ -->
+          <div id="roomEvaluationCard" class="bg-white rounded-3xl p-5 border border-emerald-200 shadow-card space-y-3.5">
+            <h3 class="font-display font-bold text-base text-emerald-800">ยืนยันการเรียนเสร็จสิ้น & ประเมินผู้สอน</h3>
+
+            <form onsubmit="submitRoomEvaluation(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อผู้สอนที่ประเมิน *</label>
+                <input id="evalTeacherInput" type="text" required placeholder="พิมพ์ชื่อผู้สอน"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">คะแนนประเมิน (1 - 5 ดาว)</label>
+                  <select id="evalStarsSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-emerald-400">
+                    <option value="5">5 ดาว (+15 เครดิต)</option>
+                    <option value="4">4 ดาว (+10 เครดิต)</option>
+                    <option value="3">3 ดาว (+5 เครดิต)</option>
+                    <option value="2">2 ดาว (+3 เครดิต)</option>
+                    <option value="1">1 ดาว (+1 เครดิต)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">เวลาที่เรียน/สอนจริง (นาที)</label>
+                  <input id="evalMinutesInput" type="number" min="5" max="240" required placeholder="เช่น 30"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">รีวิว / ข้อเสนอแนะถึงผู้สอน</label>
+                <input id="evalFeedbackInput" type="text" placeholder="พิมพ์รีวิวการสอนหรือสิ่งที่เข้าใจมากขึ้น"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+                ยืนยันเรียนเสร็จสิ้น & รับเครดิต
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา: กล่องแชตพูดคุย -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-warm-200 shadow-card flex flex-col h-[540px] overflow-hidden">
+          <div class="px-5 py-3.5 bg-warm-100 border-b border-warm-200 flex items-center justify-between">
+            <h3 class="font-display font-bold text-base text-slate-800">แชตพูดคุยในห้องเรียน</h3>
+            <span class="text-xs text-slate-500">นัดเวลา สถานที่ หรือลิงก์เรียน</span>
+          </div>
+
+          <div id="roomChatMessages" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3 bg-warm-50/40"></div>
+
+          <form onsubmit="sendRoomChat(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+            <input id="roomChatInput" type="text" required placeholder="พิมพ์ข้อความแชตของคุณ..."
+              class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 focus:bg-white border border-transparent focus:border-amber-400 text-sm outline-none transition" />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition whitespace-nowrap">
+              ส่งข้อความ
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 5: SKILL WALLET
+    ========================================================== -->
+    <section id="page-wallet" class="page-section hidden space-y-6 animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- ยอดเครดิตและการใช้เครดิตเพิ่มเวลาเรียน/สอน -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">หน้า 5 • Skill Wallet</span>
+          <div>
+            <div class="text-xs text-slate-500">เครดิตคงเหลือปัจจุบัน</div>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="walletCreditsValue" class="font-display text-4xl font-bold text-amber-600">0</span>
+              <span class="text-sm font-medium text-slate-600">เครดิต</span>
+            </div>
+          </div>
+
+          <!-- ใช้เครดิตเพิ่มนาทีเรียน/สอน -->
+          <form onsubmit="redeemCreditsForMinutes(event)" class="space-y-3 pt-2 border-t border-slate-100">
+            <div class="text-xs font-bold text-slate-800">ใช้เครดิตเพิ่มเวลาเรียน / สอน (1 เครดิต = +3 นาที)</div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนเครดิตที่ต้องการใช้ *</label>
+              <input id="redeemCreditAmountInput" type="number" min="1" required oninput="updateMinutePreview()" placeholder="กรอกจำนวนเครดิต เช่น 5"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-amber-400" />
+            </div>
+
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              เวลาที่จะได้รับเพิ่ม: <strong id="redeemMinutesPreview">0</strong> นาที
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition">
+              ยืนยันใช้เครดิตเพิ่มเวลา
+            </button>
+          </form>
+
+          <!-- บันทึกรายการรับเครดิตเพิ่มเติม -->
+          <form onsubmit="addManualCreditEntry(event)" class="space-y-3 pt-3 border-t border-slate-100">
+            <div class="text-xs font-bold text-slate-800">บันทึกรายการรับเครดิตเพิ่ม</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="earnCreditReasonInput" type="text" required placeholder="รายการรับเครดิต"
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none focus:border-emerald-400" />
+              <input id="earnCreditAmountInput" type="number" min="1" required placeholder="จำนวนเครดิต"
+                class="px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none focus:border-emerald-400" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              + บันทึกรายการรับเครดิต
+            </button>
+          </form>
+        </div>
+
+        <!-- ประวัติการรับและใช้เครดิต -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">ประวัติการรับ - ใช้เครดิต</h3>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2.5 px-2 font-semibold">รายการ</th>
+                  <th class="py-2.5 px-2 font-semibold">ประเภท</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">เครดิต</th>
+                  <th class="py-2.5 px-2 font-semibold text-right">เวลา</th>
+                </tr>
+              </thead>
+              <tbody id="walletHistoryTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ตารางจัดอันดับเครดิตและรีวิวสูงสุด -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-800">ตารางจัดอันดับคะแนนและเครดิตสูงสุด</h3>
+            <p class="text-xs text-slate-500">อันดับสูงสุดมีโอกาสรับเกียรติบัตรจากทางโรงเรียนสำหรับนำไปใส่พอร์ตฟอลิโอ</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 self-start sm:self-auto">
+            🏆 อันดับ 1 ลุ้นเกียรติบัตรใส่พอร์ต
+          </span>
+        </div>
+
+        <div id="walletLeaderboardList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         หน้า 6: LEARNING PROGRESS
+    ========================================================== -->
+    <section id="page-progress" class="page-section hidden space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">หน้า 6 • Learning Progress</span>
+        <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-800 mt-1.5">
+          ประวัติการเรียน ชั่วโมงสอน ชั่วโมงเรียน และคะแนนพัฒนาการ
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          สรุปชั่วโมงการสอนและชั่วโมงการเรียน คะแนนเฉลี่ย และบันทึกพัฒนาการจากการใช้งานจริง
+        </p>
+      </div>
+
+      <!-- การ์ดสรุปชั่วโมงและคะแนน -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-3xl p-5 border border-warm-200 shadow-card">
+          <div class="text-xs text-slate-500">ชั่วโมงที่สอน</div>
+          <div id="progressTeachHours" class="font-display text-3xl font-bold text-amber-600 mt-1">0.0 ชม.</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border border-warm-200 shadow-card">
+          <div class="text-xs text-slate-500">ชั่วโมงที่เรียน</div>
+          <div id="progressLearnHours" class="font-display text-3xl font-bold text-sky-600 mt-1">0.0 ชม.</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border border-warm-200 shadow-card">
+          <div class="text-xs text-slate-500">คะแนนประเมินเฉลี่ย</div>
+          <div id="progressAvgRating" class="font-display text-3xl font-bold text-emerald-600 mt-1">0.0 ★</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- ฟอร์มบันทึกชั่วโมงสอน/เรียนและพัฒนาการ -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">บันทึกชั่วโมงและพัฒนาการ</h3>
+
+          <form onsubmit="addProgressLog(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ประเภทกิจกรรม *</label>
+              <select id="progressTypeSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-emerald-400">
+                <option value="สอน">ชั่วโมงที่สอน</option>
+                <option value="เรียน">ชั่วโมงที่เรียน</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">วิชา / หัวข้อ *</label>
+                <input id="progressSubjectInput" type="text" required placeholder="เช่น คณิตศาสตร์ หรือ ภาษาอังกฤษ"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนนาที *</label>
+                <input id="progressMinutesInput" type="number" min="5" max="300" required placeholder="เช่น 30"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">คะแนนประเมิน (1 - 5 ดาว)</label>
+              <select id="progressRatingSelect" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-emerald-400">
+                <option value="5">5 ดาว</option>
+                <option value="4">4 ดาว</option>
+                <option value="3">3 ดาว</option>
+                <option value="2">2 ดาว</option>
+                <option value="1">1 ดาว</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">บันทึกพัฒนาการ</label>
+              <input id="progressNoteInput" type="text" placeholder="พิมพ์สิ่งที่ได้เรียนรู้หรือพัฒนาขึ้น"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-emerald-400" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+              + บันทึกประวัติการเรียน
+            </button>
+          </form>
+        </div>
+
+        <!-- รายการประวัติการเรียนและพัฒนาการ -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-warm-200 shadow-card space-y-4">
+          <h3 class="font-display font-bold text-lg text-slate-800">ประวัติการเรียนและพัฒนาการ</h3>
+          <div id="progressHistoryList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- โมดอลยืนยันการล้างข้อมูลทั้งหมด -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/45 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 border border-warm-200 shadow-xl space-y-4 animate-pop">
+      <h3 class="font-display font-bold text-lg text-slate-800">ล้างข้อมูลทั้งหมดเพื่อเริ่มใหม่?</h3>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        ข้อมูลบัญชี ทักษะ คำขอจับคู่ แชต เครดิต และประวัติการเรียนที่บันทึกไว้จะถูกล้างจนเป็นฟอร์มว่างเริ่มต้นทั้งหมดครับ
+      </p>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          ยกเลิก
+        </button>
+        <button type="button" onclick="clearAllSavedData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition">
+          ยืนยันล้างข้อมูล
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- โมดอลตั้งค่าซิงก์ออนไลน์ผ่าน Firebase Firestore -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 border border-warm-200 shadow-xl space-y-4 animate-pop my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">Firebase Firestore Sync</span>
+          <h3 class="font-display font-bold text-lg text-slate-800 mt-1">ตั้งค่าซิงก์ข้อมูลออนไลน์ข้ามเครื่อง</h3>
+        </div>
+        <button type="button" onclick="closeCloudModal()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
+      </div>
+
+      <div id="cloudStatusBanner" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+        สถานะปัจจุบัน: โหมดบันทึกในเครื่อง (Local Browser)
+      </div>
+
+      <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1">
+        <div class="font-bold text-amber-900">วิธีใช้งาน:</div>
+        <p>1. สร้างโปรเจกต์ฟรีบน Firebase Console และเปิดใช้งาน Firestore Database</p>
+        <p>2. คัดลอกค่า <code>firebaseConfig</code> (<code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, <code>storageBucket</code>, <code>messagingSenderId</code>, <code>appId</code>) มาวางด้านล่าง</p>
+        <p>3. ระบุรหัสห้องเดียวกันเพื่อแชร์ข้อมูลแบบเรียลไทม์ หากไม่ได้ตั้งค่า ระบบจะสำรองข้อมูลไว้ในเบราว์เซอร์อัตโนมัติ</p>
+      </div>
+
+      <form onsubmit="saveCloudConfigFromModal(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">รหัสห้อง / กลุ่มออนไลน์</label>
+          <input id="cloudRoomIdInput" type="text" placeholder="เช่น triam-suvarnabhumi-room1"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-sky-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">วาง Firebase Config (JSON หรือ JS Object)</label>
+          <textarea id="cloudConfigTextarea" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition">
+            เชื่อมต่อและซิงก์ออนไลน์
+          </button>
+          <button type="button" onclick="disconnectCloudSync()" class="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            ใช้โหมดในเครื่อง
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- โมดูลเชื่อมต่อ Firebase Firestore แบบเรียลไทม์พร้อมสำรองข้อมูลในเครื่อง -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const CLOUD_SETTINGS_KEY = 'skillswap_cloud_settings_v1';
+    let cloudDb = null;
+    let cloudAuth = null;
+    let cloudUser = null;
+    let unsubscribeDoc = null;
+    let isRemoteUpdating = false;
+
+    window.cloudState = {
+      connected: false,
+      statusText: 'โหมดในเครื่อง (Local Browser)',
+      roomId: 'default-school-hub',
+      rawConfig: '',
+    };
+
+    function loadCloudSettings() {
+      try {
+        const raw = localStorage.getItem(CLOUD_SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          window.cloudState.roomId = parsed.roomId || 'default-school-hub';
+          window.cloudState.rawConfig = parsed.rawConfig || '';
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function persistCloudSettings(roomId, rawConfig) {
+      localStorage.setItem(CLOUD_SETTINGS_KEY, JSON.stringify({ roomId, rawConfig }));
+    }
+
+    function parseFirebaseConfigInput(inputText) {
+      const trimmed = (inputText || '').trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        const cleaned = trimmed
+          .replace(/const\s+firebaseConfig\s*=\s*/i, '')
+          .replace(/;\s*$/, '')
+          .replace(/([a-zA-Z0-9_]+)\s*:/g, '"$1":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        return JSON.parse(cleaned);
+      }
+    }
+
+    function getSharedDocRef(roomId) {
+      const safeRoom = (roomId || 'default-school-hub').replace(/[^a-zA-Z0-9_-]/g, '_') || 'default_school_hub';
+      const envAppId = typeof __app_id !== 'undefined' ? __app_id : 'skillswap-school';
+      return doc(cloudDb, 'artifacts', envAppId, 'public', 'data', `skillswap_rooms_${safeRoom}`);
+    }
+
+    async function connectFirestoreWithConfig(configObj, roomId, announce = true) {
+      if (!configObj || !configObj.projectId || !configObj.apiKey) {
+        throw new Error('กรุณาใส่ firebaseConfig ที่มี apiKey และ projectId ให้ครบถ้วนครับ');
+      }
+
+      if (unsubscribeDoc) {
+        unsubscribeDoc();
+        unsubscribeDoc = null;
+      }
+
+      const appName = `skillswap_${configObj.projectId}_${Date.now()}`;
+      const app = initializeApp(configObj, appName);
+      cloudAuth = getAuth(app);
+      cloudDb = getFirestore(app);
+
+      if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(cloudAuth, __initial_auth_token);
+      } else {
+        await signInAnonymously(cloudAuth);
+      }
+      cloudUser = cloudAuth.currentUser;
+
+      window.cloudState.connected = true;
+      window.cloudState.roomId = roomId || 'default-school-hub';
+      window.cloudState.statusText = `ออนไลน์ • ห้อง: ${window.cloudState.roomId}`;
+      window.renderCloudIndicator();
+
+      const docRef = getSharedDocRef(window.cloudState.roomId);
+
+      unsubscribeDoc = onSnapshot(
+        docRef,
+        (snap) => {
+          if (!snap.exists()) {
+            window.pushLocalStateToCloud(true);
+            return;
+          }
+          const remoteData = snap.data();
+          if (!remoteData || !remoteData.payload) return;
+          if (remoteData.updatedBy === cloudUser?.uid && remoteData.clientSeq === window.__lastClientSeq) {
+            return;
+          }
+          isRemoteUpdating = true;
+          window.applyRemoteState(remoteData.payload);
+          isRemoteUpdating = false;
+        },
+        () => {
+          window.cloudState.connected = false;
+          window.cloudState.statusText = 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ (ใช้โหมดในเครื่อง)';
+          window.renderCloudIndicator();
+          if (announce && typeof window.showToast === 'function') {
+            window.showToast('ตรวจสอบการตั้งค่า Firestore หรือ Security Rules อีกครั้งครับ', 'warn');
+          }
+        }
+      );
+
+      await window.pushLocalStateToCloud(true);
+      if (announce && typeof window.showToast === 'function') {
+        window.showToast(`เชื่อมต่อออนไลน์กับห้อง “${window.cloudState.roomId}” แล้ว`, 'success');
+      }
+    }
+
+    window.pushLocalStateToCloud = async function (force = false) {
+      if (isRemoteUpdating && !force) return;
+      if (!window.cloudState.connected || !cloudDb || !cloudUser) return;
+
+      try {
+        window.__lastClientSeq = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const docRef = getSharedDocRef(window.cloudState.roomId);
+        await setDoc(
+          docRef,
+          {
+            payload: window.getSerializableState(),
+            updatedBy: cloudUser.uid,
+            clientSeq: window.__lastClientSeq,
+            updatedAt: Date.now(),
+          },
+          { merge: true }
+        );
+      } catch (_) {
+        if (typeof window.showToast === 'function') {
+          window.showToast('ซิงค์ขึ้นคลาวด์ไม่สำเร็จ โปรดตรวจสอบสิทธิ์ Firestore', 'warn');
+        }
+      }
+    };
+
+    window.openCloudModal = function () {
+      document.getElementById('cloudRoomIdInput').value = window.cloudState.roomId || 'default-school-hub';
+      document.getElementById('cloudConfigTextarea').value = window.cloudState.rawConfig || '';
+      window.renderCloudIndicator();
+      document.getElementById('cloudModal').classList.remove('hidden');
+    };
+
+    window.closeCloudModal = function () {
+      document.getElementById('cloudModal').classList.add('hidden');
+    };
+
+    window.saveCloudConfigFromModal = async function (e) {
+      e.preventDefault();
+      const roomId = (document.getElementById('cloudRoomIdInput').value || '').trim() || 'default-school-hub';
+      const rawConfig = (document.getElementById('cloudConfigTextarea').value || '').trim();
+
+      try {
+        const parsedConfig = parseFirebaseConfigInput(rawConfig);
+        window.cloudState.rawConfig = rawConfig;
+        window.cloudState.roomId = roomId;
+        persistCloudSettings(roomId, rawConfig);
+        await connectFirestoreWithConfig(parsedConfig, roomId, true);
+        window.closeCloudModal();
+      } catch (err) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(err.message || 'รูปแบบ Firebase Config ไม่ถูกต้องครับ', 'warn');
+        }
+      }
+    };
+
+    window.disconnectCloudSync = function () {
+      if (unsubscribeDoc) {
+        unsubscribeDoc();
+        unsubscribeDoc = null;
+      }
+      localStorage.removeItem(CLOUD_SETTINGS_KEY);
+      window.cloudState.connected = false;
+      window.cloudState.rawConfig = '';
+      window.cloudState.statusText = 'โหมดในเครื่อง (Local Browser)';
+      window.renderCloudIndicator();
+      window.closeCloudModal();
+      if (typeof window.showToast === 'function') {
+        window.showToast('สลับกลับเป็นโหมดบันทึกในเครื่องแล้ว', 'info');
+      }
+    };
+
+    window.renderCloudIndicator = function () {
+      const dot = document.getElementById('headerCloudDot');
+      const label = document.getElementById('headerCloudLabel');
+      const banner = document.getElementById('cloudStatusBanner');
+      if (!dot || !label) return;
+
+      if (window.cloudState.connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        label.textContent = 'ออนไลน์แล้ว';
+        if (banner) {
+          banner.className = 'p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium';
+          banner.textContent = `สถานะ: เชื่อมต่อออนไลน์เรียบร้อย (${window.cloudState.statusText})`;
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        label.textContent = 'โหมดในเครื่อง';
+        if (banner) {
+          banner.className = 'p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700';
+          banner.textContent = `สถานะปัจจุบัน: ${window.cloudState.statusText}`;
+        }
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const savedCloud = loadCloudSettings();
+      window.renderCloudIndicator();
+      if (savedCloud && savedCloud.rawConfig) {
+        try {
+          const parsed = parseFirebaseConfigInput(savedCloud.rawConfig);
+          await connectFirestoreWithConfig(parsed, savedCloud.roomId || 'default-school-hub', false);
+        } catch (_) {
+          window.cloudState.connected = false;
+          window.renderCloudIndicator();
+        }
+      }
+    });
+  </script>
+
+  <!-- โค้ดหลักของเว็บแอป SkillSwap School ทั้ง 6 หน้า -->
+  <script>
+    const STORAGE_KEY = 'skillswap_school_complete_v1';
+
+    /**
+     * สร้างโครงสร้างข้อมูลเริ่มต้นแบบว่างทั้งหมด (ไม่มีข้อมูลจำลองยัดมาให้)
+     */
+    function createEmptyState() {
+      return {
+        currentPage: 'login',
+        authMode: 'register',
+        verifiedCode: '',
+        isVerified: false,
+        profile: {
+          fullName: '',
+          grade: '',
+          school: '',
+          studentCode: '',
+          email: '',
+        },
+        teachSkills: [],
+        learnSkills: [],
+        availability: [],
+        matchRequests: [],
+        room: {
+          partner: '',
+          dateTime: '',
+          placeType: 'พื้นที่ที่โรงเรียนอนุญาต',
+          placeDetail: '',
+          extraMinutes: 0,
+        },
+        chatMessages: [],
+        credits: 0,
+        walletHistory: [],
+        progressLogs: [],
+      };
+    }
+
+    let appState = createEmptyState();
+
+    /**
+     * บันทึกข้อมูลลง localStorage และซิงก์ขึ้นคลาวด์หากเปิดใช้งานอยู่
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (typeof window.pushLocalStateToCloud === 'function') {
+          window.pushLocalStateToCloud();
+        }
+      } catch (_) {
+        showToast('ไม่สามารถบันทึกข้อมูลในเบราว์เซอร์ได้', 'warn');
+      }
+    }
+
+    window.getSerializableState = function () {
+      return JSON.parse(JSON.stringify(appState));
+    };
+
+    window.applyRemoteState = function (remotePayload) {
+      if (!remotePayload || typeof remotePayload !== 'object') return;
+      const keepPage = appState.currentPage || 'login';
+      appState = { ...createEmptyState(), ...remotePayload, currentPage: keepPage };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {}
+      renderAll();
+    };
+
+    /**
+     * โหลดข้อมูลที่บันทึกไว้ในเครื่อง (หากไม่มีจะเป็นฟอร์มว่าง)
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          appState = createEmptyState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        appState = { ...createEmptyState(), ...parsed };
+      } catch (_) {
+        appState = createEmptyState();
+      }
+    }
+
+    /**
+     * แสดงข้อความแจ้งเตือนมุมขวาบน
+     */
+    function showToast(message, type = 'info') {
+      window.showToast = showToast;
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        warn: 'bg-amber-900 text-amber-50 border-amber-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700',
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium animate-pop ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    /**
+     * ป้องกันอักขระพิเศษใน HTML
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nowStamp() {
+      return new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /**
+     * เปลี่ยนหน้าไปยัง 1 ใน 6 หน้าหลักได้ทันทีโดยไม่มีเงื่อนไขบล็อก
+     */
+    function navigateTo(pageKey) {
+      const validPages = ['login', 'skills', 'matching', 'room', 'wallet', 'progress'];
+      const target = validPages.includes(pageKey) ? pageKey : 'login';
+      appState.currentPage = target;
+      saveState();
+
+      document.querySelectorAll('.page-section').forEach((sec) => {
+        sec.classList.add('hidden');
+      });
+      const activeSection = document.getElementById(`page-${target}`);
+      if (activeSection) {
+        activeSection.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-nav') === target;
+        if (isCurrent) {
+          btn.classList.add('bg-slate-900', 'text-white', 'shadow-xs');
+          btn.classList.remove('text-slate-600', 'hover:bg-white/80', 'bg-white');
+        } else {
+          btn.classList.remove('bg-slate-900', 'text-white', 'shadow-xs');
+          btn.classList.add('text-slate-600', 'hover:bg-white/80');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =========================================================
+       หน้า 1: LOGIN / REGISTER
+    ========================================================== */
+    function setAuthMode(mode) {
+      appState.authMode = mode === 'login' ? 'login' : 'register';
+      const btnReg = document.getElementById('btnModeRegister');
+      const btnLog = document.getElementById('btnModeLogin');
+      const title = document.getElementById('authTitle');
+
+      if (appState.authMode === 'login') {
+        btnLog.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm transition';
+        btnReg.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition';
+        title.textContent = 'เข้าสู่ระบบบัญชีนักเรียน';
+      } else {
+        btnReg.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-800 shadow-sm transition';
+        btnLog.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 transition';
+        title.textContent = 'สมัครสมาชิกบัญชีนักเรียน';
+      }
+      saveState();
+    }
+
+    function syncSchoolSelectToInput() {
+      const selected = document.getElementById('selectSchoolPreset').value;
+      if (selected) {
+        document.getElementById('inputCustomSchool').value = selected;
+      }
+    }
+
+    function generateVerifyCode() {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      appState.verifiedCode = code;
+      document.getElementById('inputVerifyCode').value = code;
+      document.getElementById('verifyHelperText').textContent = `สร้างรหัสยืนยัน ${code} แล้ว กด “ยืนยันตัวตน” เพื่อยืนยัน`;
+      saveState();
+      showToast(`รหัสยืนยันคือ ${code}`, 'info');
+    }
+
+    function confirmVerificationCode() {
+      const typed = document.getElementById('inputVerifyCode').value.trim();
+      if (!typed) {
+        showToast('กรุณาพิมพ์หรือสร้างรหัสยืนยันก่อนครับ', 'warn');
+        return;
+      }
+      appState.verifiedCode = typed;
+      appState.isVerified = true;
+      saveState();
+      renderAuthSection();
+      showToast('ยืนยันตัวตนเบื้องต้นสำเร็จแล้ว', 'success');
+    }
+
+    function handleAuthSave(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('inputFullName').value.trim();
+      const grade = document.getElementById('inputGrade').value.trim();
+      const school = document.getElementById('inputCustomSchool').value.trim();
+      const studentCode = document.getElementById('inputStudentCode').value.trim();
+      const email = document.getElementById('inputSchoolEmail').value.trim();
+      const verifyInputVal = document.getElementById('inputVerifyCode').value.trim();
+
+      if (verifyInputVal) {
+        appState.verifiedCode = verifyInputVal;
+        appState.isVerified = true;
+      }
+
+      appState.profile = { fullName, grade, school, studentCode, email };
+      saveState();
+      renderAll();
+      showToast('บันทึกข้อมูลบัญชีเรียบร้อยแล้ว', 'success');
+      navigateTo('skills');
+    }
+
+    function renderAuthSection() {
+      const p = appState.profile || {};
+      document.getElementById('inputFullName').value = p.fullName || '';
+      document.getElementById('inputGrade').value = p.grade || '';
+      document.getElementById('inputCustomSchool').value = p.school || '';
+      document.getElementById('inputStudentCode').value = p.studentCode || '';
+      document.getElementById('inputSchoolEmail').value = p.email || '';
+      document.getElementById('inputVerifyCode').value = appState.verifiedCode || '';
+
+      const presetSelect = document.getElementById('selectSchoolPreset');
+      const presetValues = Array.from(presetSelect.options).map((o) => o.value);
+      presetSelect.value = presetValues.includes(p.school) ? p.school : '';
+
+      const badge = document.getElementById('verifyBadge');
+      if (appState.isVerified) {
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = 'ยืนยันตัวตนแล้ว';
+      } else {
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        badge.textContent = 'รอยืนยันตัวตน';
+      }
+
+      const summaryText = document.getElementById('savedProfileText');
+      if (p.fullName || p.school || p.studentCode) {
+        summaryText.innerHTML = `
+          <strong class="text-slate-800">${escapeHtml(p.fullName || '-')}</strong>
+          ${p.grade ? `(${escapeHtml(p.grade)})` : ''}<br/>
+          โรงเรียน: <strong>${escapeHtml(p.school || '-')}</strong><br/>
+          รหัสนักเรียน: ${escapeHtml(p.studentCode || '-')} • อีเมล: ${escapeHtml(p.email || '-')}
+        `;
+      } else {
+        summaryText.textContent = 'ยังไม่มีข้อมูลบัญชีที่บันทึก กรุณากรอกแบบฟอร์มทางขวาแล้วกดบันทึกครับ';
+      }
+    }
+
+    /* =========================================================
+       หน้า 2: MY SKILLS
+    ========================================================== */
+    function addTeachSkillItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('teachSkillInput');
+      const level = document.getElementById('teachLevelSelect').value;
+      const subject = input.value.trim();
+      if (!subject) return;
+
+      appState.teachSkills.push({ id: Date.now(), subject, level });
+      input.value = '';
+      saveState();
+      renderSkillsSection();
+      showToast(`เพิ่มทักษะที่สอนได้ “${subject}” แล้ว`, 'success');
+    }
+
+    function removeTeachSkillItem(id) {
+      appState.teachSkills = appState.teachSkills.filter((item) => item.id !== id);
+      saveState();
+      renderSkillsSection();
+    }
+
+    function addLearnSkillItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('learnSkillInput');
+      const level = document.getElementById('learnLevelSelect').value;
+      const subject = input.value.trim();
+      if (!subject) return;
+
+      appState.learnSkills.push({ id: Date.now(), subject, level });
+      input.value = '';
+      saveState();
+      renderSkillsSection();
+      showToast(`เพิ่มทักษะที่ต้องการเรียน “${subject}” แล้ว`, 'success');
+    }
+
+    function removeLearnSkillItem(id) {
+      appState.learnSkills = appState.learnSkills.filter((item) => item.id !== id);
+      saveState();
+      renderSkillsSection();
+    }
+
+    function addAvailabilityItem(e) {
+      e.preventDefault();
+      const input = document.getElementById('availabilityInput');
+      const mode = document.getElementById('availabilityModeSelect').value;
+      const slot = input.value.trim();
+      if (!slot) return;
+
+      appState.availability.push({ id: Date.now(), slot, mode });
+      input.value = '';
+      saveState();
+      renderSkillsSection();
+      showToast('เพิ่มช่วงเวลาว่างเรียบร้อยแล้ว', 'success');
+    }
+
+    function removeAvailabilityItem(id) {
+      appState.availability = appState.availability.filter((item) => item.id !== id);
+      saveState();
+      renderSkillsSection();
+    }
+
+    function renderSkillsSection() {
+      const teachList = document.getElementById('teachSkillsList');
+      if (!appState.teachSkills.length) {
+        teachList.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center border border-dashed border-slate-200 rounded-2xl">ยังไม่มีรายการทักษะที่สอนได้</p>`;
+      } else {
+        teachList.innerHTML = appState.teachSkills.map((item) => `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+            <div>
+              <div class="text-sm font-bold text-slate-800">${escapeHtml(item.subject)}</div>
+              <div class="text-xs text-amber-800">${escapeHtml(item.level)}</div>
+            </div>
+            <button type="button" onclick="removeTeachSkillItem(${item.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-semibold">ลบ</button>
+          </div>
+        `).join('');
+      }
+
+      const learnList = document.getElementById('learnSkillsList');
+      if (!appState.learnSkills.length) {
+        learnList.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center border border-dashed border-slate-200 rounded-2xl">ยังไม่มีรายการทักษะที่ต้องการเรียน</p>`;
+      } else {
+        learnList.innerHTML = appState.learnSkills.map((item) => `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-sky-50/70 border border-sky-200/70">
+            <div>
+              <div class="text-sm font-bold text-slate-800">${escapeHtml(item.subject)}</div>
+              <div class="text-xs text-sky-800">ระดับปัจจุบัน: ${escapeHtml(item.level)}</div>
+            </div>
+            <button type="button" onclick="removeLearnSkillItem(${item.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-semibold">ลบ</button>
+          </div>
+        `).join('');
+      }
+
+      const availList = document.getElementById('availabilityList');
+      if (!appState.availability.length) {
+        availList.innerHTML = `<p class="text-xs text-slate-400">ยังไม่ได้เพิ่มเวลาว่าง</p>`;
+      } else {
+        availList.innerHTML = appState.availability.map((item) => `
+          <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900">
+            <span>${escapeHtml(item.slot)} (${escapeHtml(item.mode || 'ที่โรงเรียนหรือออนไลน์')})</span>
+            <button type="button" onclick="removeAvailabilityItem(${item.id})" class="text-rose-600 hover:text-rose-800 font-bold">✕</button>
+          </span>
+        `).join('');
+      }
+    }
+
+    /* =========================================================
+       หน้า 3: MATCHING
+    ========================================================== */
+    function createMatchRequest(e) {
+      e.preventDefault();
+      const partner = document.getElementById('matchPartnerInput').value.trim();
+      const teachSubject = document.getElementById('matchTeachSubjectInput').value.trim();
+      const teacherLevel = document.getElementById('matchTeacherLevelInput').value.trim() || 'ระดับถนัด';
+      const swapSubject = document.getElementById('matchSwapSubjectInput').value.trim();
+      const location = document.getElementById('matchLocationSelect').value;
+      const minutes = Number(document.getElementById('matchMinutesInput').value) || 30;
+      const note = document.getElementById('matchNoteInput').value.trim();
+
+      appState.matchRequests.unshift({
+        id: Date.now(),
+        partner,
+        teachSubject,
+        teacherLevel,
+        swapSubject,
+        location,
+        minutes,
+        note,
+        status: 'ส่งคำขอแล้ว',
+        createdAt: nowStamp(),
+      });
+
+      document.getElementById('matchPartnerInput').value = '';
+      document.getElementById('matchTeachSubjectInput').value = '';
+      document.getElementById('matchTeacherLevelInput').value = '';
+      document.getElementById('matchSwapSubjectInput').value = '';
+      document.getElementById('matchMinutesInput').value = '';
+      document.getElementById('matchNoteInput').value = '';
+
+      saveState();
+      renderAll();
+      showToast(`ส่งคำขอแลกเปลี่ยนกับ “${partner}” แล้ว`, 'success');
+    }
+
+    function openMatchInRoom(matchId) {
+      const target = appState.matchRequests.find((m) => m.id === matchId);
+      if (!target) return;
+      target.status = 'เข้าห้องเรียนแล้ว';
+      appState.room.partner = target.partner;
+      saveState();
+      renderAll();
+      navigateTo('room');
+      showToast(`เปิดห้องเรียนกับ ${target.partner} แล้ว`, 'info');
+    }
+
+    function deleteMatchRequest(matchId) {
+      appState.matchRequests = appState.matchRequests.filter((m) => m.id !== matchId);
+      saveState();
+      renderAll();
+    }
+
+    function renderMatchingList() {
+      const query = (document.getElementById('matchSearchInput')?.value || '').trim().toLowerCase();
+      const locFilter = document.getElementById('matchFilterLocation')?.value || 'ทั้งหมด';
+      const listEl = document.getElementById('matchingRequestsList');
+
+      const filtered = appState.matchRequests.filter((item) => {
+        const matchLoc = locFilter === 'ทั้งหมด' || item.location === locFilter;
+        const text = `${item.partner} ${item.teachSubject} ${item.swapSubject} ${item.note}`.toLowerCase();
+        const matchText = !query || text.includes(query);
+        return matchLoc && matchText;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div class="p-8 rounded-2xl border border-dashed border-slate-200 text-center text-xs sm:text-sm text-slate-400">
+            ยังไม่มีคำขอจับคู่หรือคู่แลกเปลี่ยน กรอกฟอร์มทางซ้ายเพื่อสร้างคำขอเรียนครับ
+          </div>
+        `;
+        return;
+      }
+
+      const myTeachLower = appState.teachSkills.map((s) => s.subject.toLowerCase());
+      const myLearnLower = appState.learnSkills.map((s) => s.subject.toLowerCase());
+
+      listEl.innerHTML = filtered.map((item) => {
+        const matchesLearn = myLearnLower.some((sub) => item.teachSubject.toLowerCase().includes(sub) || sub.includes(item.teachSubject.toLowerCase()));
+        const matchesTeach = myTeachLower.some((sub) => item.swapSubject.toLowerCase().includes(sub) || sub.includes(item.swapSubject.toLowerCase()));
+        const fitLabel = matchesLearn && matchesTeach
+          ? 'ตรงทักษะ 2 ทาง'
+          : matchesLearn || matchesTeach
+          ? 'ตรงบางส่วน'
+          : 'คำขอที่สร้างเอง';
+
+        return `
+          <div class="p-4 rounded-2xl bg-warm-50 border border-warm-200 space-y-2.5">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-slate-800">${escapeHtml(item.partner)}</span>
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(fitLabel)}</span>
+                  <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(item.status)}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  ผู้สอนวิชา: <strong>${escapeHtml(item.teachSubject)}</strong> (${escapeHtml(item.teacherLevel)}) • สอนแลกวิชา: <strong>${escapeHtml(item.swapSubject)}</strong>
+                </p>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  รูปแบบ: ${escapeHtml(item.location)} • รอบละ ${item.minutes} นาที • เวลาที่สร้าง ${escapeHtml(item.createdAt)}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="openMatchInRoom(${item.id})" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+                  เข้าห้องเรียน
+                </button>
+                <button type="button" onclick="deleteMatchRequest(${item.id})" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 text-xs font-semibold transition">
+                  ลบ
+                </button>
+              </div>
+            </div>
+            ${item.note ? `<p class="text-xs text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-100">${escapeHtml(item.note)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================
+       หน้า 4: LEARNING ROOM
+    ========================================================== */
+    function saveRoomSchedule(e) {
+      e.preventDefault();
+      appState.room.partner = document.getElementById('roomPartnerInput').value.trim();
+      appState.room.dateTime = document.getElementById('roomDateTimeInput').value.trim();
+      appState.room.placeType = document.getElementById('roomPlaceTypeSelect').value;
+      appState.room.placeDetail = document.getElementById('roomPlaceDetailInput').value.trim();
+      document.getElementById('evalTeacherInput').value = appState.room.partner;
+      saveState();
+      renderRoomSection();
+      showToast('บันทึกนัดหมายห้องเรียนเรียบร้อยแล้ว', 'success');
+    }
+
+    function sendRoomChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('roomChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const senderName = appState.profile.fullName || 'ฉัน';
+      appState.chatMessages.push({
+        id: Date.now(),
+        sender: senderName,
+        text,
+        time: nowStamp(),
+      });
+
+      input.value = '';
+      saveState();
+      renderRoomSection();
+    }
+
+    function openRoomEvalForm() {
+      const teacherInput = document.getElementById('evalTeacherInput');
+      if (!teacherInput.value && appState.room.partner) {
+        teacherInput.value = appState.room.partner;
+      }
+      teacherInput.focus();
+      showToast('กรอกคะแนนประเมินและเวลาเรียนในฟอร์มด้านล่างได้เลยครับ', 'info');
+    }
+
+    function submitRoomEvaluation(e) {
+      e.preventDefault();
+      const teacher = document.getElementById('evalTeacherInput').value.trim();
+      const stars = Number(document.getElementById('evalStarsSelect').value) || 5;
+      const minutes = Number(document.getElementById('evalMinutesInput').value) || 30;
+      const feedback = document.getElementById('evalFeedbackInput').value.trim();
+
+      const creditRewardMap = { 5: 15, 4: 10, 3: 5, 2: 3, 1: 1 };
+      const earnedCredits = creditRewardMap[stars] || 5;
+      appState.credits += earnedCredits;
+
+      appState.walletHistory.unshift({
+        id: Date.now(),
+        title: `ประเมินผู้สอน ${teacher} (${stars} ดาว)`,
+        type: 'รับเครดิต',
+        delta: earnedCredits,
+        time: nowStamp(),
+      });
+
+      appState.progressLogs.unshift({
+        id: Date.now(),
+        kind: 'เรียน',
+        subject: `เรียนกับ ${teacher}`,
+        minutes,
+        rating: stars,
+        note: feedback || `ยืนยันการเรียนเสร็จสิ้น (${stars} ดาว)`,
+        time: nowStamp(),
+      });
+
+      document.getElementById('evalMinutesInput').value = '';
+      document.getElementById('evalFeedbackInput').value = '';
+
+      saveState();
+      renderAll();
+      showToast(`ยืนยันการเรียนเสร็จสิ้น! ได้รับ +${earnedCredits} เครดิต`, 'success');
+    }
+
+    function renderRoomSection() {
+      const r = appState.room;
+      document.getElementById('roomPartnerInput').value = r.partner || '';
+      document.getElementById('roomDateTimeInput').value = r.dateTime || '';
+      document.getElementById('roomPlaceTypeSelect').value = r.placeType || 'พื้นที่ที่โรงเรียนอนุญาต';
+      document.getElementById('roomPlaceDetailInput').value = r.placeDetail || '';
+
+      const summaryEl = document.getElementById('roomScheduleSummary');
+      if (r.partner || r.dateTime || r.placeDetail) {
+        summaryEl.innerHTML = `
+          <div><strong>คู่แลกเปลี่ยน:</strong> ${escapeHtml(r.partner || '-')}</div>
+          <div><strong>วันเวลา:</strong> ${escapeHtml(r.dateTime || '-')}</div>
+          <div><strong>สถานที่:</strong> ${escapeHtml(r.placeType)} — ${escapeHtml(r.placeDetail || '-')}</div>
+          ${r.extraMinutes ? `<div class="text-amber-700 font-semibold mt-1">เวลาเพิ่มเติมจากเครดิต: +${r.extraMinutes} นาที</div>` : ''}
+        `;
+      } else {
+        summaryEl.textContent = 'ยังไม่มีการบันทึกนัดหมายในรอบนี้ กรอกฟอร์มด้านบนเพื่อบันทึก';
+      }
+
+      const chatBox = document.getElementById('roomChatMessages');
+      if (!appState.chatMessages.length) {
+        chatBox.innerHTML = `
+          <div class="h-full flex items-center justify-center text-center text-xs sm:text-sm text-slate-400">
+            ยังไม่มีข้อความแชต พิมพ์ข้อความนัดเวลาเรียนหรือสถานที่ด้านล่างได้เลยครับ
+          </div>
+        `;
+      } else {
+        chatBox.innerHTML = appState.chatMessages.map((m) => `
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-2xs space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span class="font-bold text-slate-700">${escapeHtml(m.sender)}</span>
+              <span>${escapeHtml(m.time)}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-800">${escapeHtml(m.text)}</p>
+          </div>
+        `).join('');
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    /* =========================================================
+       หน้า 5: SKILL WALLET & LEADERBOARD
+    ========================================================== */
+    function updateMinutePreview() {
+      const amount = Math.max(0, Number(document.getElementById('redeemCreditAmountInput').value) || 0);
+      document.getElementById('redeemMinutesPreview').textContent = amount * 3;
+    }
+
+    function redeemCreditsForMinutes(e) {
+      e.preventDefault();
+      const amount = Math.max(0, Number(document.getElementById('redeemCreditAmountInput').value) || 0);
+      if (amount <= 0) return;
+
+      if (appState.credits < amount) {
+        showToast('เครดิตคงเหลือไม่เพียงพอครับ', 'warn');
+        return;
+      }
+
+      const addedMins = amount * 3;
+      appState.credits -= amount;
+      appState.room.extraMinutes = (appState.room.extraMinutes || 0) + addedMins;
+
+      appState.walletHistory.unshift({
+        id: Date.now(),
+        title: `ใช้เครดิตเพิ่มเวลาเรียน/สอน +${addedMins} นาที`,
+        type: 'ใช้เครดิต',
+        delta: -amount,
+        time: nowStamp(),
+      });
+
+      document.getElementById('redeemCreditAmountInput').value = '';
+      updateMinutePreview();
+      saveState();
+      renderAll();
+      showToast(`ใช้ ${amount} เครดิต เพิ่มเวลา +${addedMins} นาทีแล้ว`, 'success');
+    }
+
+    function addManualCreditEntry(e) {
+      e.preventDefault();
+      const title = document.getElementById('earnCreditReasonInput').value.trim();
+      const amount = Math.max(1, Number(document.getElementById('earnCreditAmountInput').value) || 1);
+      if (!title) return;
+
+      appState.credits += amount;
+      appState.walletHistory.unshift({
+        id: Date.now(),
+        title,
+        type: 'รับเครดิต',
+        delta: amount,
+        time: nowStamp(),
+      });
+
+      document.getElementById('earnCreditReasonInput').value = '';
+      document.getElementById('earnCreditAmountInput').value = '';
+      saveState();
+      renderAll();
+      showToast(`บันทึกรับเครดิต +${amount} แล้ว`, 'success');
+    }
+
+    function renderWalletSection() {
+      document.getElementById('walletCreditsValue').textContent = appState.credits;
+      updateMinutePreview();
+
+      const tbody = document.getElementById('walletHistoryTableBody');
+      if (!appState.walletHistory.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-6 text-center text-slate-400">ยังไม่มีประวัติการรับ-ใช้เครดิต</td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = appState.walletHistory.map((row) => {
+          const isEarn = row.delta > 0;
+          return `
+            <tr>
+              <td class="py-2.5 px-2 font-medium text-slate-800">${escapeHtml(row.title)}</td>
+              <td class="py-2.5 px-2">
+                <span class="text-xs px-2 py-0.5 rounded-full ${isEarn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${escapeHtml(row.type)}
+                </span>
+              </td>
+              <td class="py-2.5 px-2 text-right font-bold ${isEarn ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isEarn ? `+${row.delta}` : row.delta}
+              </td>
+              <td class="py-2.5 px-2 text-right text-xs text-slate-400">${escapeHtml(row.time)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderLeaderboardSection();
+    }
+
+    function renderLeaderboardSection() {
+      const boardEl = document.getElementById('walletLeaderboardList');
+      if (!boardEl) return;
+
+      const avgRating = appState.progressLogs.length
+        ? (
+            appState.progressLogs.reduce((acc, item) => acc + (Number(item.rating) || 0), 0) /
+            appState.progressLogs.length
+          ).toFixed(1)
+        : '0.0';
+
+      const entries = [];
+      if (appState.profile.fullName || appState.credits > 0 || appState.progressLogs.length > 0) {
+        entries.push({
+          name: appState.profile.fullName || 'คุณ (ผู้ใช้ปัจจุบัน)',
+          school: appState.profile.school || 'ยังไม่ระบุโรงเรียน',
+          credits: Number(appState.credits) || 0,
+          avgRating: Number(avgRating) || 0,
+          isCurrentUser: true,
+        });
+      }
+
+      appState.matchRequests.forEach((m) => {
+        if (m.partner) {
+          entries.push({
+            name: m.partner,
+            school: appState.profile.school || 'สมาชิกในห้องแลกเปลี่ยน',
+            credits: 0,
+            avgRating: 0,
+            isCurrentUser: false,
+          });
+        }
+      });
+
+      entries.sort((a, b) => b.credits - a.credits || b.avgRating - a.avgRating);
+
+      if (!entries.length) {
+        boardEl.innerHTML = `
+          <div class="p-6 rounded-2xl border border-dashed border-slate-200 text-center text-xs sm:text-sm text-slate-400">
+            ยังไม่มีคะแนนจัดอันดับ กรอกข้อมูลบัญชี สะสมเครดิต หรือประเมินการเรียนเพื่อเริ่มเก็บคะแนนลุ้นเกียรติบัตรใส่พอร์ตครับ
+          </div>
+        `;
+        return;
+      }
+
+      boardEl.innerHTML = entries.map((person, idx) => {
+        const rankBadge =
+          idx === 0
+            ? '🥇 อันดับ 1 (ลุ้นเกียรติบัตร)'
+            : idx === 1
+            ? '🥈 อันดับ 2'
+            : idx === 2
+            ? '🥉 อันดับ 3'
+            : `อันดับ ${idx + 1}`;
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl ${person.isCurrentUser ? 'bg-amber-50 border border-amber-200' : 'bg-warm-50 border border-warm-200'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-800 shrink-0">${rankBadge}</span>
+              <div class="truncate">
+                <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(person.name)}</div>
+                <div class="text-xs text-slate-500 truncate">${escapeHtml(person.school)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-bold text-amber-700">${person.credits} เครดิต</div>
+              <div class="text-xs text-emerald-700">${person.avgRating.toFixed(1)} ★</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================
+       หน้า 6: LEARNING PROGRESS
+    ========================================================== */
+    function addProgressLog(e) {
+      e.preventDefault();
+      const kind = document.getElementById('progressTypeSelect').value;
+      const subject = document.getElementById('progressSubjectInput').value.trim();
+      const minutes = Math.max(1, Number(document.getElementById('progressMinutesInput').value) || 0);
+      const rating = Number(document.getElementById('progressRatingSelect').value) || 5;
+      const note = document.getElementById('progressNoteInput').value.trim();
+
+      if (!subject || minutes <= 0) return;
+
+      appState.progressLogs.unshift({
+        id: Date.now(),
+        kind,
+        subject,
+        minutes,
+        rating,
+        note,
+        time: nowStamp(),
+      });
+
+      document.getElementById('progressSubjectInput').value = '';
+      document.getElementById('progressMinutesInput').value = '';
+      document.getElementById('progressNoteInput').value = '';
+
+      saveState();
+      renderProgressSection();
+      showToast('บันทึกประวัติการเรียนเรียบร้อยแล้ว', 'success');
+    }
+
+    function renderProgressSection() {
+      let teachMins = 0;
+      let learnMins = 0;
+      let ratingTotal = 0;
+
+      appState.progressLogs.forEach((item) => {
+        if (item.kind === 'สอน') {
+          teachMins += Number(item.minutes) || 0;
+        } else {
+          learnMins += Number(item.minutes) || 0;
+        }
+        ratingTotal += Number(item.rating) || 0;
+      });
+
+      const avg = appState.progressLogs.length
+        ? (ratingTotal / appState.progressLogs.length).toFixed(1)
+        : '0.0';
+
+      document.getElementById('progressTeachHours').textContent = `${(teachMins / 60).toFixed(1)} ชม.`;
+      document.getElementById('progressLearnHours').textContent = `${(learnMins / 60).toFixed(1)} ชม.`;
+      document.getElementById('progressAvgRating').textContent = `${avg} ★`;
+
+      const listEl = document.getElementById('progressHistoryList');
+      if (!appState.progressLogs.length) {
+        listEl.innerHTML = `
+          <div class="p-8 rounded-2xl border border-dashed border-slate-200 text-center text-xs sm:text-sm text-slate-400">
+            ยังไม่มีประวัติการเรียนหรือการสอน กรอกฟอร์มทางซ้ายหรือยืนยันการเรียนเสร็จสิ้นในหน้า Learning Room ครับ
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = appState.progressLogs.map((log) => `
+        <div class="p-4 rounded-2xl bg-warm-50 border border-warm-200 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-slate-800">[${escapeHtml(log.kind)}] ${escapeHtml(log.subject)}</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${log.rating} ★</span>
+          </div>
+          <div class="text-xs text-slate-600">ระยะเวลา: <strong>${log.minutes} นาที</strong> • บันทึกเมื่อ ${escapeHtml(log.time)}</div>
+          ${log.note ? `<p class="text-xs text-slate-600 pt-0.5">พัฒนาการ: ${escapeHtml(log.note)}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================
+       ล้างข้อมูลทั้งหมด
+    ========================================================== */
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function clearAllSavedData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = createEmptyState();
+      closeResetModal();
+      renderAll();
+      navigateTo('login');
+      showToast('ล้างข้อมูลทั้งหมดเป็นฟอร์มว่างเรียบร้อยแล้ว', 'info');
+    }
+
+    /* =========================================================
+       อัปเดตแถบด้านบนและเรนเดอร์ทุกส่วน
+    ========================================================== */
+    function renderTopBar() {
+      const name = appState.profile.fullName || 'ผู้ใช้งาน';
+      const initial = appState.profile.fullName ? appState.profile.fullName.trim().charAt(0) : '?';
+      const schoolLabel = appState.profile.school
+        ? `${appState.profile.school}${appState.profile.grade ? ` • ${appState.profile.grade}` : ''}`
+        : 'ยังไม่ได้ระบุโรงเรียน';
+
+      document.getElementById('headerCredits').textContent = appState.credits;
+      document.getElementById('headerUserName').textContent = name;
+      document.getElementById('headerAvatar').textContent = initial;
+      document.getElementById('headerSchoolSubtitle').textContent = schoolLabel;
+    }
+
+    function renderAll() {
+      renderTopBar();
+      renderAuthSection();
+      renderSkillsSection();
+      renderMatchingList();
+      renderRoomSection();
+      renderWalletSection();
+      renderProgressSection();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      setAuthMode(appState.authMode || 'register');
+      renderAll();
+      navigateTo(appState.currentPage || 'login');
+    });
+  </script>
+</body>
+</html>
